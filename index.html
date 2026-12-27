@@ -73,8 +73,9 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function rng(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function shuffle(a,r){for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
-const LVLS={all:{n:'الكل',i:'✨',c:'#f59e0b'},easy:{n:'سهل',i:'🟢',c:'#22c55e'},medium:{n:'متوسط',i:'🟡',c:'#eab308'},hard:{n:'صعب',i:'🔴',c:'#ef4444'}};
+const LVLS={all:{n:'الكل',i:'✨',c:'#f59e0b',p:0},easy:{n:'سهل',i:'🟢',c:'#22c55e',p:5},medium:{n:'متوسط',i:'🟡',c:'#eab308',p:10},hard:{n:'صعب',i:'🔴',c:'#ef4444',p:20}};
 const LVL_ORDER=['all','easy','medium','hard'];
+function qPts(q){return (LVLS[q&&q.lvl]||LVLS.medium).p||10}
 function filterByLvl(arr,lvl){return !lvl||lvl==='all'?arr:arr.filter(x=>(x[5]||'medium')===lvl)}
 function poolSize(cats,lvl){return cats.reduce((s,k)=>s+filterByLvl(BANK[k],lvl).length,0)}
 function build(seed,cats,total,lvl){
@@ -157,7 +158,7 @@ function setup(mode){if(mode)S.mode=mode;S.ch=null;
     </div>
   </section>
   <section class="card p-5 mb-4 grid gap-4">
-    <div><div class="font-bold mb-2">مستوى الصعوبة</div><div class="flex flex-wrap gap-2">${LVL_ORDER.map(v=>`<button class="seg ${S.lvl===v?'on':''}" onclick="S.lvl='${v}';setup()">${LVLS[v].i} ${LVLS[v].n}</button>`).join('')}</div></div>
+    <div><div class="font-bold mb-2">مستوى الصعوبة</div><div class="flex flex-wrap gap-2">${LVL_ORDER.map(v=>`<button class="seg ${S.lvl===v?'on':''}" onclick="S.lvl='${v}';setup()">${LVLS[v].i} ${LVLS[v].n}${LVLS[v].p?` <small>(${LVLS[v].p})</small>`:''}</button>`).join('')}</div></div>
     <div><div class="font-bold mb-2">عدد الأسئلة ${S.mode==='local'?'لكل لاعب':''}</div><div class="flex gap-2">${[5,10,15,20].map(v=>`<button class="seg ${S.n===v?'on':''}" onclick="S.n=${v};setup()">${v}</button>`).join('')}</div></div>
     <div><div class="font-bold mb-2">وقت كل سؤال</div><div class="flex gap-2">${[15,20,30].map(v=>`<button class="seg ${S.t===v?'on':''}" onclick="S.t=${v};setup()">${v} ث</button>`).join('')}</div></div>
     ${S.cats.size&&avail<S.n?`<div class="text-sm" style="color:var(--warning)">⚠️ الأسئلة المتاحة تكفي ${avail} سؤال ${S.mode==='local'?'لكل لاعب':''} فقط — غيّر المستوى أو زيد الفئات</div>`:''}
@@ -206,7 +207,7 @@ function drawQ(){
     <div class="flex items-center gap-2"><span class="pill !text-[var(--foreground)]">⭐ ${p.score}</span>${muteBtn()}</div>
   </div>
   <div class="w-full bg-[var(--card2)] rounded-full mb-2 overflow-hidden"><div id="tbar" class="tbar" style="width:${pct}%"></div></div>
-  <div class="flex justify-between items-center text-sm muted mb-5 gap-2"><div class="flex items-center gap-1.5 flex-wrap"><span class="pill" style="color:${C.c};border-color:${C.c}55">${C.i} ${C.n}</span><span class="pill" style="color:${L.c};border-color:${L.c}55">${L.i} ${L.n}</span></div><span>${p.streak>1?`🔥 سلسلة ${p.streak}`:''}</span><span>⏱️ <b id="tnum" class="text-[var(--foreground)]">${Math.ceil(S.rem)}</b> ث</span></div>
+  <div class="flex justify-between items-center text-sm muted mb-5 gap-2"><div class="flex items-center gap-1.5 flex-wrap"><span class="pill" style="color:${C.c};border-color:${C.c}55">${C.i} ${C.n}</span><span class="pill" style="color:${L.c};border-color:${L.c}55">${L.i} ${L.n} • ${qPts(q)} ن</span></div><span>${p.streak>1?`🔥 سلسلة ${p.streak}`:''}</span><span>⏱️ <b id="tnum" class="text-[var(--foreground)]">${Math.ceil(S.rem)}</b> ث</span></div>
   <div class="card p-6 mb-4"><h2 class="text-xl md:text-2xl font-bold leading-relaxed">${esc(q.text)}</h2></div>
   <div class="grid gap-3 mb-4">${q.o.map((t,i)=>{let c='opt';if(S.hidden.has(i))c+=' invisible';if(fb){c+=i===q.a?' ok':i===fb.sel?' bad':' dim'}
     return`<button class="${c}" ${fb?'disabled':''} onclick="answer(${i})"><span class="key">${'أبجد'[i]}</span><span>${esc(t)}</span></button>`}).join('')}</div>
@@ -230,7 +231,7 @@ function answer(i){
   const q=S.qs[S.qi],p=cur(),ok=i===q.a;let pts=0;
   p.cat[q.cat]=p.cat[q.cat]||{c:0,t:0};p.cat[q.cat].t++;
   if(ok){p.streak++;p.best=Math.max(p.best,p.streak);p.correct++;p.cat[q.cat].c++;
-    pts=100+Math.ceil(S.rem)*5+Math.min(100,25*(p.streak-1));p.score+=pts;SND.ok()}
+    pts=qPts(q);p.score+=pts;SND.ok()}
   else{p.streak=0;SND.bad()}
   if(i===-1)S.rem=0;
   S.fb={sel:i,ok,pts};drawQ();
@@ -451,7 +452,7 @@ function drawLobby(){
       <button class="chip ${all?'on':''}" onclick="netToggleCat('all')">✨ الكل</button>
       ${ORDER.map(k=>`<button class="chip ${NET.cats.has(k)?'on':''}" style="--c:${CATS[k].c}" onclick="netToggleCat('${k}')">${CATS[k].i} ${CATS[k].n}</button>`).join('')}
     </div>
-    <div class="mb-4"><div class="font-bold text-sm mb-2">مستوى الصعوبة</div><div class="flex flex-wrap gap-1.5">${LVL_ORDER.map(v=>`<button class="seg !px-3 ${NET.lvl===v?'on':''}" onclick="NET.lvl='${v}';netSyncLobby()">${LVLS[v].i} ${LVLS[v].n}</button>`).join('')}</div></div>
+    <div class="mb-4"><div class="font-bold text-sm mb-2">مستوى الصعوبة</div><div class="flex flex-wrap gap-1.5">${LVL_ORDER.map(v=>`<button class="seg !px-3 ${NET.lvl===v?'on':''}" onclick="NET.lvl='${v}';netSyncLobby()">${LVLS[v].i} ${LVLS[v].n}${LVLS[v].p?` <small>(${LVLS[v].p})</small>`:''}</button>`).join('')}</div></div>
     <div class="grid grid-cols-2 gap-3">
       <div><div class="font-bold text-sm mb-2">عدد الأسئلة</div><div class="flex flex-wrap gap-1">${[5,10,15,20].map(v=>`<button class="seg !px-3 ${NET.n===v?'on':''}" onclick="NET.n=${v};netSyncLobby()">${v}</button>`).join('')}</div></div>
       <div><div class="font-bold text-sm mb-2">وقت السؤال</div><div class="flex gap-1">${[15,20,30].map(v=>`<button class="seg !px-3 ${NET.t===v?'on':''}" onclick="NET.t=${v};netSyncLobby()">${v}ث</button>`).join('')}</div></div>
@@ -483,7 +484,7 @@ function onHostMsg(pid,msg){
     const p=NET.players.find(x=>x.id===pid);if(!p||p.answered)return;
     p.answered=true;p.lastSel=msg.idx;
     const ok=msg.idx===NET.q.a;p.lastOk=ok;
-    if(ok){p.streak++;p.best=Math.max(p.best,p.streak);p.correct++;const pts=100+Math.ceil(Math.max(0,Math.min(NET.t,msg.rem||0)))*5+Math.min(100,25*(p.streak-1));p.lastPts=pts;p.score+=pts}
+    if(ok){p.streak++;p.best=Math.max(p.best,p.streak);p.correct++;const pts=qPts(NET.q);p.lastPts=pts;p.score+=pts}
     else{p.streak=0;p.lastPts=0}
     broadcast({type:'prog',players:NET.players});
     if(NET.rev===null){const doneEl=$('netDone');if(doneEl)doneEl.textContent=`${NET.players.filter(x=>x.answered).length}/${NET.players.length} جاوبوا`}
@@ -552,7 +553,7 @@ function drawNetQ(){
   </div>
   <div class="w-full bg-[var(--card2)] rounded-full mb-2 overflow-hidden"><div id="tbar" class="tbar" style="width:${pct}%"></div></div>
   <div class="flex justify-between items-center text-sm muted mb-4 gap-2">
-    <div class="flex items-center gap-1.5 flex-wrap"><span class="pill" style="color:${C.c};border-color:${C.c}55">${C.i} ${C.n}</span><span class="pill" style="color:${L.c};border-color:${L.c}55">${L.i} ${L.n}</span></div>
+    <div class="flex items-center gap-1.5 flex-wrap"><span class="pill" style="color:${C.c};border-color:${C.c}55">${C.i} ${C.n}</span><span class="pill" style="color:${L.c};border-color:${L.c}55">${L.i} ${L.n} • ${qPts(q)} ن</span></div>
     <span id="netDone" class="pill">${doneCount}/${NET.players.length} جاوبوا</span>
     <span>⏱️ <b id="tnum" class="text-[var(--foreground)]">${Math.ceil(NET.rem)}</b> ث</span>
   </div>
